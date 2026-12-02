@@ -424,19 +424,16 @@ impl RenderOnce for Titlebar {
             .rounded_tl(window_radii.top_left)
             .rounded_tr(window_radii.top_right)
             .when_some(tint, |row, color| row.bg(color.band(t)))
+            // The buttons sit in the same 8px air the titlebar's height is
+            // built from. Four pixels beside a 24px button read tighter than
+            // its top and bottom.
             .pl(px(if cfg!(target_os = "macos") {
                 layout::TITLEBAR_LEADING_INSET
-            } else if start_buttons.is_empty() {
-                layout::SPACE_SM
             } else {
-                layout::SPACE_XS
+                layout::SPACE_SM
             }))
             .when(!cfg!(target_os = "windows"), |row| {
-                row.pr(px(if end_buttons.is_empty() {
-                    layout::SPACE_SM
-                } else {
-                    layout::SPACE_XS
-                }))
+                row.pr(px(layout::SPACE_SM))
             })
             .when(!start_buttons.is_empty(), |row| {
                 row.child(window_buttons(t, start_buttons, window))
