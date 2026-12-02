@@ -1133,20 +1133,6 @@ impl Theme {
     /// Reads the [`Fonts`] global, so that has to be set first -- `main` does,
     /// and `Workspace::new` sets it again from disk before the first frame.
     pub fn apply_to_components(self, cx: &mut gpui::App) {
-        // gpui-component keeps its own dark/light mode, initialised to Light
-        // and read by the window frame, control states and the Base theme it
-        // projects. The palette below overrides its colours but not this, so
-        // a dark window would otherwise wear a light frame. Switching mode
-        // loads the library's registered theme, so it has to happen before
-        // the palette is written over it.
-        let mode = match self.appearance {
-            Appearance::Dark => ThemeMode::Dark,
-            Appearance::Light => ThemeMode::Light,
-        };
-        if gpui_component::Theme::global(cx).mode != mode {
-            gpui_component::Theme::change(mode, None, cx);
-        }
-
         let fonts = fonts(cx).clone();
         let popup = self.for_popup();
         cx.set_global(PopupTheme(popup));
@@ -2179,23 +2165,7 @@ pub(crate) fn restored_theme(name: Option<&str>, system: Appearance) -> Theme {
 pub(crate) fn install_theme(theme: Theme, window: &mut Window, cx: &mut App) {
     theme.apply_to_components(cx);
     cx.set_global(theme);
-    // An opaque theme still has a transparent corner at each rounded edge of a
-    // client-decorated window. Wayland gives such a surface alpha anyway; X11
-    // needs to be told, or the corners show as black.
-    let background = theme.window_background();
-    #[cfg(target_os = "linux")]
-    let background = if gpui::guess_compositor() == "X11"
-        && matches!(
-            window.window_decorations(),
-            gpui::Decorations::Client { .. }
-        )
-        && !theme.is_glass
-    {
-        gpui::WindowBackgroundAppearance::Transparent
-    } else {
-        background
-    };
-    window.set_background_appearance(background);
+    window.set_background_appearance(theme.window_background());
 }
 
 /// Push a font choice everywhere it is read from: the global the views render
@@ -2229,23 +2199,22 @@ mod tests {
     use super::*;
 
     #[gpui::test]
-    fn installing_a_theme_sets_the_component_mode(cx: &mut gpui::TestAppContext) {
-        // gpui-component starts in Light. A dark palette that only overwrote
-        // its colours would leave its window frame and its own mode checks
-        // light.
+    fn installing_a_theme_sets_the_window_border(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
             cx.set_global(Fonts::default());
 
             Theme::black().apply_to_components(cx);
-            assert!(gpui_component::Theme::global(cx).is_dark());
             assert_eq!(
                 gpui_component::Theme::global(cx).window_border,
                 Theme::black().border.into()
             );
 
             Theme::light().apply_to_components(cx);
-            assert!(!gpui_component::Theme::global(cx).is_dark());
+            assert_eq!(
+                gpui_component::Theme::global(cx).window_border,
+                Theme::light().border.into()
+            );
         });
     }
 

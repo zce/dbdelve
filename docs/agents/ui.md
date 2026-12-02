@@ -173,17 +173,15 @@ Deactivate stays login-only: on Postgres a NOLOGIN role has nothing to switch of
   itself.
 - **Window frame (Linux client-side decorations)**: gpui-component draws the
   frame when the compositor falls back from the requested system decorations,
-  as Mutter does under Wayland. Its dark/light mode is separate from
-  DBDelve's palette, so `Theme::apply_to_components` sets that mode before it
-  writes the colours; otherwise a dark window wears the library's light frame.
-  The frame is rounded 10px on every edge not tiled against, and every surface
-  whose background reaches a window corner rounds the same corner: `Root`'s
-  surface, a colour-tinted titlebar, the status bar, a full-height view with no
-  status bar below it, and a full-window scrim (the palette's and Show Grants').
-  GPUI clips children to a rectangle, not to the radius, so a square child
-  background paints over the frame's curve. On X11 an opaque theme asks for a
-  transparent window background while client-decorated, so the corners show the
-  desktop rather than black.
+  as Mutter does under Wayland. `Theme::apply_to_components` maps the frame's
+  `window_border` token to the theme's `border`, so the frame follows the
+  palette rather than the library's hard-coded greys. The frame is rounded 10px
+  on every edge not tiled against, and every surface whose background reaches a
+  window corner rounds the same corner: `Root`'s surface, a colour-tinted
+  titlebar, the status bar, a full-height view with no status bar below it, and
+  a full-window scrim (the palette's and Show Grants'). GPUI clips children to
+  a rectangle, not to the radius, so a square child background paints over the
+  frame's curve.
 - **Appearance**: with Match system appearance on, the window wears
   `Settings::light_theme` or `dark_theme` by the system's side, switched by
   `cx.observe_window_appearance` (`follow_system_appearance`). All three

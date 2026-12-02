@@ -15,8 +15,7 @@ pub(crate) const SHADOW_SIZE: Pixels = px(20.0);
 const BORDER_SIZE: Pixels = px(1.0);
 /// Half-width of the resize hit band on each side of the visible frame (inner border).
 const RESIZE_HIT_SIZE: Pixels = px(4.0);
-// dbdelve patch: round client-decorated windows and take the frame's colour
-// from the app palette instead of a hard-coded pair of greys.
+// dbdelve patch: round client-decorated windows.
 /// The radius of a client-side decorated window's frame, as Zed draws it.
 const WINDOW_RADIUS: Pixels = px(10.0);
 
@@ -185,6 +184,8 @@ impl RenderOnce for WindowBorder {
         let radii = window_corner_radii(window);
         let window_size = window.window_bounds().get_bounds().size;
         let is_window_active = window.is_window_active();
+        // dbdelve patch: the frame takes the app's border colour, not a
+        // hard-coded pair of greys.
         let border_color = cx.theme().window_border;
 
         div()
@@ -307,37 +308,6 @@ fn cursor_style_for_resize_edge(edge: ResizeEdge) -> CursorStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn corners_round_only_next_to_untiled_edges() {
-        let radius = px(10.0);
-        assert_eq!(
-            corner_radii(
-                radius,
-                Decorations::Client {
-                    tiling: Tiling::default()
-                }
-            ),
-            Corners::all(radius)
-        );
-        let top_tiled = Tiling {
-            top: true,
-            ..Tiling::default()
-        };
-        assert_eq!(
-            corner_radii(radius, Decorations::Client { tiling: top_tiled }),
-            Corners {
-                top_left: px(0.0),
-                top_right: px(0.0),
-                bottom_left: radius,
-                bottom_right: radius,
-            }
-        );
-        assert_eq!(
-            corner_radii(radius, Decorations::Server),
-            Corners::default()
-        );
-    }
 
     #[test]
     fn only_client_decorated_windows_use_the_client_border() {

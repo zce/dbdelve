@@ -751,25 +751,41 @@ impl UsersView {
                 })
         });
         div()
-            .id("users-list")
-            .key_context("UsersList")
-            .track_focus(&self.focus)
-            .on_action(
-                cx.listener(|view, _: &UsersListPrevious, _, cx| view.step(Step::Previous, cx)),
-            )
-            .on_action(cx.listener(|view, _: &UsersListNext, _, cx| view.step(Step::Next, cx)))
-            .on_action(cx.listener(|view, _: &UsersListFirst, _, cx| view.step(Step::First, cx)))
-            .on_action(cx.listener(|view, _: &UsersListLast, _, cx| view.step(Step::Last, cx)))
             .flex_1()
             .min_w_0()
-            .pt(px(layout::SPACE_SM))
-            // GPUI clips the scroll to a rectangle; keep the last row above the
-            // window's bottom-left arc.
-            .pb(px(layout::SPACE_SM) + self.window_corners.bottom_left)
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .child(header)
-            .children(rows)
+            .min_h_0()
+            .flex()
+            .flex_col()
+            // The inset sits outside the scroller, so the scroll viewport
+            // itself ends above the window's bottom-left arc.
+            .pb(self.window_corners.bottom_left)
+            .child(
+                div()
+                    .id("users-list")
+                    .key_context("UsersList")
+                    .track_focus(&self.focus)
+                    .on_action(cx.listener(|view, _: &UsersListPrevious, _, cx| {
+                        view.step(Step::Previous, cx)
+                    }))
+                    .on_action(
+                        cx.listener(|view, _: &UsersListNext, _, cx| view.step(Step::Next, cx)),
+                    )
+                    .on_action(
+                        cx.listener(|view, _: &UsersListFirst, _, cx| view.step(Step::First, cx)),
+                    )
+                    .on_action(
+                        cx.listener(|view, _: &UsersListLast, _, cx| view.step(Step::Last, cx)),
+                    )
+                    .flex_1()
+                    .min_h_0()
+                    .min_w_0()
+                    .pt(px(layout::SPACE_SM))
+                    .pb(px(layout::SPACE_SM))
+                    .overflow_y_scroll()
+                    .track_scroll(&self.scroll)
+                    .child(header)
+                    .children(rows),
+            )
             .into_any_element()
     }
 

@@ -2499,20 +2499,20 @@ impl Render for Workspace {
             || structure_copies.is_some()
             || has_pending;
 
-        // The status bar owns the content's bottom edge when it is there;
-        // otherwise the last surface drawn (a notice, or the body itself)
-        // rounds against the frame.
-        let content_corners = if bar_has_content {
+        // The status bar owns the content's bottom edge when it is there; a
+        // notice line below the body does too. Only when nothing sits below
+        // the body do its corners meet the frame.
+        let content_corners = if bar_has_content || notice.is_some() {
             gpui::Corners::default()
         } else {
-            // Copied field by field: `Corners` is not `Copy`, and the status
-            // bar below still borrows its own corners.
-            gpui::Corners {
-                top_left: edge_corners.top_left,
-                top_right: edge_corners.top_right,
-                bottom_left: edge_corners.bottom_left,
-                bottom_right: edge_corners.bottom_right,
-            }
+            edge_corners
+        };
+        // The notice takes the body's place as the bottom surface when the bar
+        // is absent; it rounds where the body would have.
+        let notice_corners = if bar_has_content {
+            gpui::Corners::default()
+        } else {
+            edge_corners
         };
 
         // On a line of its own above the bar, free to wrap, so no width cuts it
@@ -2529,8 +2529,8 @@ impl Render for Workspace {
                 .px(px(layout::SPACE_MD))
                 .py(px(layout::SPACE_XS))
                 .bg(t.data_glass())
-                .rounded_bl(content_corners.bottom_left)
-                .rounded_br(content_corners.bottom_right)
+                .rounded_bl(notice_corners.bottom_left)
+                .rounded_br(notice_corners.bottom_right)
                 .text_color(t.text_muted)
                 .child(one_line(&notice))
         });
